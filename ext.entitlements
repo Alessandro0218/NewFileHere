@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- App extensions on macOS MUST be sandboxed: without this pkd refuses to
+       register the .appex at all. -->
+  <key>com.apple.security.app-sandbox</key><true/>
+  <key>com.apple.security.files.user-selected.read-write</key><true/>
+  <!-- Needed to actually create files in the monitored folder. No app group: it
+       would not be valid without a real Team ID. -->
+  <key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+  <array><string>/</string></array>
+  <!-- The menu is active disk-wide, so the target folder can live outside the home
+       (external drives, /Volumes, ...) where the home-relative exception does not
+       reach and file creation would fail. -->
+  <key>com.apple.security.temporary-exception.files.absolute-path.read-write</key>
+  <array><string>/</string></array>
+</dict>
+</plist>

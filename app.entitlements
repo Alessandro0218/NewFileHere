@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.app-sandbox</key><true/>
+  <key>com.apple.security.files.user-selected.read-write</key><true/>
+  <!-- Reads the ~/.newfilehere-rename sentinel written by the extension: the two
+       sandbox containers cannot see each other. -->
+  <key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+  <array><string>/.newfilehere-rename</string></array>
+  <!-- For the AppleScript `set selection` that selects a Desktop file without
+       opening a window. -->
+  <key>com.apple.security.automation.apple-events</key><true/>
+  <!-- The generic entitlement above is not enough from a sandboxed app: the target
+       must be listed, otherwise the sandbox hides Finder and AppleScript answers
+       -600 "Application isn't running" while Finder is plainly running. -->
+  <key>com.apple.security.temporary-exception.apple-events</key>
+  <array><string>com.apple.finder</string></array>
+</dict>
+</plist>
