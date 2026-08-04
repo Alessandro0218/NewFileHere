@@ -45,7 +45,7 @@ class FinderSync: FIFinderSync {
             let item = NSMenuItem(title: "New File",
                                   action: #selector(createNewFile(_:)),
                                   keyEquivalent: "")
-            item.image = FinderSync.cachedIcon
+            item.image = FinderSync.icon(dark: FinderSync.systemIsDark)
             menu.addItem(item)
         default:
             break
@@ -54,13 +54,46 @@ class FinderSync: FIFinderSync {
         return menu
     }
 
-    /// Built once: `menu(for:)` runs on an XPC thread on every right click.
-    private static let cachedIcon: NSImage? = menuIcon(tint: .white)
+    // MARK: - Icon
+
+    /// Rasterizing on every right click would be wasteful, but a single cached image
+    /// would freeze the colour picked at launch: the extension process is long-lived
+    /// and survives theme switches. So one image per appearance, built on first use.
+    private static var iconCache: [Bool: NSImage] = [:]
+    private static let iconCacheLock = NSLock()
+
+    private static func icon(dark: Bool) -> NSImage? {
+        iconCacheLock.lock()                    // `menu(for:)` runs on an XPC thread
+        defer { iconCacheLock.unlock() }
+
+        if let cached = iconCache[dark] { return cached }
+        guard let image = menuIcon(tint: dark ? .white : .black) else { return nil }
+        iconCache[dark] = image
+        return image
+    }
+
+    /// Whether the menu will be drawn dark.
+    ///
+    /// `NSAppearance.currentDrawing()` is useless here: there is no UI in this process,
+    /// so it always answers Aqua. The appearance has to be read from the preference
+    /// that Finder itself follows — absent in light mode, "Dark" in dark mode, and kept
+    /// up to date by the system when the appearance is set to Auto.
+    ///
+    /// `CFPreferences` rather than `UserDefaults` because the value is written by
+    /// another process: without the explicit synchronize the copy cached in this
+    /// process stays stale, and the icon would keep the colour of the previous theme
+    /// until Finder restarts the extension.
+    private static var systemIsDark: Bool {
+        CFPreferencesAppSynchronize(kCFPreferencesAnyApplication)
+        let style = CFPreferencesCopyAppValue("AppleInterfaceStyle" as CFString,
+                                              kCFPreferencesAnyApplication) as? String
+        return style?.lowercased().contains("dark") ?? false
+    }
 
     /// SF Symbols are template images and would adapt to the theme on their own, but
     /// the menu travels to Finder over XPC and `isTemplate` does not survive the trip:
     /// the glyph ends up drawn in black, invisible against a dark menu. So it is
-    /// rasterized pre-tinted.
+    /// rasterized pre-tinted, once per appearance.
     ///
     /// It must be drawn into an explicit `NSBitmapImageRep`. `NSImage.lockFocus()`
     /// produces a snapshot representation that breaks the XPC encoding, and then the
