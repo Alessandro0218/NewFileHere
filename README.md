@@ -14,39 +14,51 @@ Basically Windows' "New → Text Document", which macOS never got.
 
 ## Install
 
-**1. Install Xcode** from the App Store, open it once so it finishes setting itself up,
-then run this in Terminal (it asks for your password):
+Install Xcode from the App Store and open it once, then paste this in Terminal:
 
 ```bash
-sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+curl -fsSL https://raw.githubusercontent.com/Alessandro0218/NewFileHere/main/install.sh | bash
 ```
 
-**2. Download the project and build it.** In Terminal:
+That is the whole thing. The script downloads the sources from this repo, points
+`xcode-select` at Xcode if it is not already (asking for your password), compiles the
+app, installs it into `/Applications`, registers the extension with Finder and adds a
+login item that keeps it registered. Nothing is fetched from a server of mine and no
+prebuilt binary is involved — everything is compiled on your own machine, which is also
+what makes the ad-hoc signature valid there.
 
-```bash
-git clone https://github.com/Alessandro0218/NewFileHere.git
-cd NewFileHere
-chmod +x build.sh
-./build.sh
-```
+Two switches it cannot flip for you, so it opens System Settings on each in turn:
 
-This compiles the app, installs it into `/Applications`, registers the extension with
-Finder and adds a login item that keeps it registered. It takes a few seconds. If it stops with an error, see
-[TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
-**3. Enable the Finder extension.** Open System Settings → General → Login Items &
-Extensions → **Finder Extensions**, and turn on `NewFileHereExtension`.
-
-**4. Enable Accessibility.** Open System Settings → Privacy & Security →
-**Accessibility**, and turn on `NewFileHere`. This is what lets it start the rename for
-you. Without it the file is still created, you just press Return yourself.
+1. **General → Login Items & Extensions → Finder Extensions**: turn on
+   `NewFileHereExtension`.
+2. **Privacy & Security → Accessibility**: turn on `NewFileHere`. This is what lets it
+   start the rename for you. Without it the file is still created, you just press Return
+   yourself.
 
 Done. Right click inside a Finder window or on the Desktop and you should see **New
 File**.
 
-> If you ever run `./build.sh` again, macOS stops trusting the Accessibility permission
-> even though the switch still looks on. Run
-> `tccutil reset Accessibility com.yourname.newfilehere` and turn it on again.
+If it stops with an error, see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+### Building it by hand
+
+Prefer to read what you run before it runs? The installer is just a wrapper around
+[build.sh](build.sh):
+
+```bash
+git clone https://github.com/Alessandro0218/NewFileHere.git
+cd NewFileHere
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer   # if not already
+./build.sh
+```
+
+Then flip the same two switches above.
+
+> Every build produces a new ad-hoc signature, and macOS stops trusting the
+> Accessibility grant issued to the previous one even though the switch still looks on.
+> The installer clears it for you when it finds an existing install; after a bare
+> `./build.sh` run `tccutil reset Accessibility com.yourname.newfilehere` yourself and
+> turn the switch on again.
 
 ## Customising
 
@@ -61,6 +73,12 @@ The bundle id is at the top of [build.sh](build.sh). Changing it means starting 
 since macOS ties both the extension registration and the Accessibility grant to it.
 
 ## Uninstall
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Alessandro0218/NewFileHere/main/install.sh | bash -s -- --uninstall
+```
+
+Or by hand, which is the same thing:
 
 ```bash
 launchctl bootout "gui/$(id -u)/com.yourname.newfilehere.register"
